@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kordrop – Something great is being built</title>
+<meta name="description" content="Kordrop is a new home for music distribution. We're building it carefully and opening the doors soon.">
+<meta name="theme-color" content="#101226">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101226'/%3E%3Crect x='14' y='26' width='6' height='12' rx='3' fill='%23F4EFE6'/%3E%3Crect x='25' y='16' width='6' height='32' rx='3' fill='%23F4EFE6'/%3E%3Crect x='36' y='22' width='6' height='20' rx='3' fill='%23FF5C7A'/%3E%3Crect x='47' y='28' width='6' height='8' rx='3' fill='%23F4EFE6'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --ink: #101226;
+    --paper: #F4EFE6;
+    --pulse: #FF5C7A;
+    --mute: #9DA2C4;
+    --font: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  header, footer { padding: 28px clamp(20px, 5vw, 56px); }
+  .brand { font-weight: 700; font-size: 1.25rem; letter-spacing: -0.01em; }
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 clamp(20px, 5vw, 56px);
+    gap: clamp(20px, 4vh, 40px);
+  }
+  canvas { width: 100%; height: clamp(120px, 26vh, 240px); display: block; touch-action: none; }
+  h1 {
+    margin: 0;
+    font-size: clamp(2.2rem, 7vw, 5.2rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    font-weight: 750;
+    max-width: 14ch;
+  }
+  p { margin: 0; color: var(--mute); font-size: clamp(1rem, 1.6vw, 1.2rem); line-height: 1.55; max-width: 52ch; }
+  a { color: var(--paper); text-underline-offset: 4px; text-decoration-color: var(--pulse); text-decoration-thickness: 2px; }
+  a:hover { color: var(--pulse); }
+  a:focus-visible { outline: 3px solid var(--pulse); outline-offset: 4px; border-radius: 2px; }
+  footer { color: var(--mute); font-size: 0.9rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+</style>
+</head>
+<body>
+  <header><div class="brand">Kordrop</div></header>
+
+  <main>
+    <canvas id="wave" aria-hidden="true"></canvas>
+    <h1>Something great is being built.</h1>
+    <p>Kordrop is a new home for music distribution. We're building it carefully and opening the doors soon.</p>
+    <p>Questions or partnerships? Write to <a href="mailto:info@kordrop.com">info@kordrop.com</a>.</p>
+  </main>
+
+  <footer>
+    <span>&copy; <span id="y">2026</span> Kordrop</span>
+    <span>Coming soon</span>
+  </footer>
+
+<script>
+(function () {
+  document.getElementById('y').textContent = new Date().getFullYear();
+
+  var c = document.getElementById('wave');
+  var ctx = c.getContext('2d');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var w = 0, h = 0, bars = 0, px = -9999, t = 0;
+  var PAPER = '#F4EFE6', PULSE = '#FF5C7A';
+
+  function resize() {
+    var r = c.getBoundingClientRect();
+    w = r.width; h = r.height;
+    c.width = w * dpr; c.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    bars = Math.max(24, Math.floor(w / 14));
+    draw(0);
+  }
+
+  function amp(i, time) {
+    var x = i / bars;
+    return 0.18 + 0.22 * Math.abs(Math.sin(x * 9 + time * 1.1)) * (0.6 + 0.4 * Math.sin(x * 3.1 - time * 0.7));
+  }
+
+  function draw(time) {
+    ctx.clearRect(0, 0, w, h);
+    var gap = w / bars, bw = Math.max(3, gap * 0.52), mid = h / 2;
+    for (var i = 0; i < bars; i++) {
+      var cx = i * gap + gap / 2;
+      var a = amp(i, time);
+      var d = Math.abs(cx - px);
+      var boost = d < 140 ? (1 - d / 140) : 0;
+      var hh = Math.min(1, a + boost * 0.6) * h * 0.9;
+      ctx.fillStyle = boost > 0.05 ? PULSE : PAPER;
+      ctx.globalAlpha = 0.35 + Math.min(0.65, a * 1.4 + boost);
+      var x = cx - bw / 2, y = mid - hh / 2, r = bw / 2;
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + bw, y, x + bw, y + hh, r);
+      ctx.arcTo(x + bw, y + hh, x, y + hh, r);
+      ctx.arcTo(x, y + hh, x, y, r);
+      ctx.arcTo(x, y, x + bw, y, r);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function loop() {
+    t += 0.016;
+    draw(t);
+    requestAnimationFrame(loop);
+  }
+
+  function move(e) {
+    var r = c.getBoundingClientRect();
+    var p = e.touches ? e.touches[0] : e;
+    px = p.clientX - r.left;
+  }
+  function leave() { px = -9999; if (reduce) draw(0); }
+
+  c.addEventListener('pointermove', function (e) { move(e); if (reduce) draw(0); });
+  c.addEventListener('pointerleave', leave);
+  window.addEventListener('resize', resize);
+  resize();
+  if (!reduce) requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
